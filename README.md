@@ -5,20 +5,35 @@ A two-part portfolio project showing how a hotel system and the learning program
 | App | What it is | Status |
 | --- | --- | --- |
 | [`pms/`](./pms) | **Tidewater PMS**, a front-desk property management system for the fictional *Sage Harbor Inn* | ✅ v1 |
-| `lms/` | **Front Desk Academy**, role-based training built from the same knowledge base as the PMS | 🔜 next |
+| [`lms/`](./lms) | **Front Desk Academy**, role-based training built from the same knowledge base as the PMS | ✅ v1 |
 
 The internal docs (SOPs, policies, escalation paths, macros) live in a Notion knowledge base that is structured so **people and AI tools** can both read it: one source of truth, tagged by role, product area and verification status.
 
 ## Run it
 
+The two apps are npm workspaces, so one install at the root covers both.
+
 ```bash
-cd pms
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # static build in pms/dist (deployable to GitHub Pages / Netlify)
+npm run dev:pms   # http://localhost:5173
+npm run dev:lms   # http://localhost:5174
+npm run build     # static builds in pms/dist and lms/dist
 ```
 
-No backend: data is generated around today's date and kept in `localStorage`. Use **Reset demo data** in the sidebar to start fresh.
+Run both at once and they link to each other: the PMS dashboard opens the Academy, and Academy lessons open the PMS sandbox. When deployed side by side (`/pms/` and `/lms/`) they find each other through relative links, or set `VITE_PMS_URL` / `VITE_LMS_URL`.
+
+No backend: data lives in `localStorage`. The PMS has **Reset demo data**, the Academy has **Reset my progress**.
+
+## How the pieces connect
+
+```
+Notion Knowledge Hub (TWKB-1…16)  ──cited by──▶  Academy lessons  ──practice in──▶  Tidewater PMS
+        ▲                                             │
+        └──── release tickets & quiz data ── AI drafts ──▶ human review queue
+```
+
+- The Academy **imports the PMS pricing engine** (`@pms/lib/pricing`), so folio exercises are graded by the same code that bills guests. Change a tax rate once and both apps agree.
+- Every lesson cites the KB articles it came from, so a release that changes an article (e.g. PMS-111) shows exactly which lessons need review.
 
 ## Working with AI
 

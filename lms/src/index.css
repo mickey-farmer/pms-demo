@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@import "../../pms/src/theme.css";
+/* Scan the PMS components the Academy re-uses. */
+@source "../../pms/src";
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+.font-display { font-variation-settings: "opsz" 96; }
+* { scrollbar-width: thin; scrollbar-color: #cfd6d2 transparent; }
+
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in 180ms ease-out; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { transform: translateY(10px) scale(0.985); opacity: 0; } to { transform: none; opacity: 1; } }
+.fade-in { animation: fade-in 160ms ease-out; }
+.pop-in { animation: pop-in 220ms cubic-bezier(.2,.8,.2,1); }
+@keyframes shine { from { transform: translateX(-120%) rotate(20deg); } to { transform: translateX(220%) rotate(20deg); } }
+.badge-shine::after { content: ""; position: absolute; inset: -20%; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shine 1.6s 300ms ease-out; }
+
+@media print {
+  body * { visibility: hidden; }
+  #certificate, #certificate * { visibility: visible; }
+  #certificate { position: fixed; inset: 0; margin: 0; box-shadow: none; }
+}

@@ -123,10 +123,19 @@ export function Dashboard({ onOpen, onNav }: { onOpen: (id: string) => void; onN
           <p className="font-semibold">New here? The Front Desk Academy has you covered.</p>
           <p className="text-sm text-muted">Short, role-based lessons on reservations, check-in and folios, built from the same docs as this system.</p>
         </div>
-        <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-sage-700 shadow-sm">Coming soon</span>
+        <a href={academyUrl()} className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-sage-700 shadow-sm transition hover:bg-sage-600 hover:text-white">Start learning →</a>
       </Card>
     </div>
   )
+}
+
+/** Where the Academy lives: its dev/preview port locally, a sibling folder when deployed. */
+function academyUrl() {
+  const fromEnv = import.meta.env.VITE_LMS_URL as string | undefined
+  if (fromEnv) return fromEnv
+  if (location.port === '5173') return 'http://localhost:5174/'
+  if (location.port === '4173') return 'http://localhost:4174/'
+  return '../lms/'
 }
 
 function Kpi({ label, value, sub, delta, accent }: { label: string; value: string; sub: string; delta?: number; accent: 'sage' | 'mist' }) {
