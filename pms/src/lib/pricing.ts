@@ -24,16 +24,33 @@ export interface Quote {
 
 const round = (n: number) => Math.round(n * 100) / 100
 
+/*
+ * Manual rate overrides, keyed `${typeId}:${yyyy-MM-dd}` → Flexible rate for that night.
+ * The PMS store keeps this in sync; anything else (like the Academy) sees the published rates.
+ */
+let OVERRIDES: Record<string, number> = {}
+export function setRateOverrides(o: Record<string, number>) {
+  OVERRIDES = o
+}
+export const overrideKey = (typeId: RoomTypeId, iso: string) => `${typeId}:${iso}`
+
+/** The published (rack) rate before any override: base rate plus the weekend uplift. */
+export function rackRate(typeId: RoomTypeId, date: Date) {
+  const dow = getDay(date)
+  const weekend = dow === 5 || dow === 6
+  return { rate: round(ROOM_TYPES[typeId].baseRate * (weekend ? 1 + PRICING.weekendUplift : 1)), weekend }
+}
+
 export function nightCount(checkIn: string, checkOut: string) {
   return Math.max(0, differenceInCalendarDays(parseISO(checkOut), parseISO(checkIn)))
 }
 
 /** Nightly room rate (before taxes/fees) for a room type on a given night. */
-export function nightlyRate(typeId: RoomTypeId, date: Date, ratePlan: RatePlanId = 'flex') {
-  const dow = getDay(date)
-  const weekend = dow === 5 || dow === 6
-  const base = ROOM_TYPES[typeId].baseRate * (weekend ? 1 + PRICING.weekendUplift : 1)
-  return { rate: round(base * RATE_PLANS[ratePlan].multiplier), weekend }
+export function nightlyRate(typeId: RoomTypeId, date: Date, ratePlan: RatePlanId = 'flex', locked?: Record<string, number>) {
+  const rack = rackRate(typeId, date)
+  const iso = toISO(date)
+  const base = locked?.[iso] ?? OVERRIDES[overrideKey(typeId, iso)] ?? rack.rate
+  return { rate: round(base * RATE_PLANS[ratePlan].multiplier), weekend: rack.weekend, overridden: base !== rack.rate }
 }
 
 export function quote(args: {
@@ -42,13 +59,14 @@ export function quote(args: {
   checkOut: string
   ratePlan: RatePlanId
   adults: number
+  lockedRates?: Record<string, number>
 }): Quote {
   const n = nightCount(args.checkIn, args.checkOut)
   const start = parseISO(args.checkIn)
   const nights: NightLine[] = []
   for (let i = 0; i < n; i++) {
     const d = addDays(start, i)
-    const { rate, weekend } = nightlyRate(args.roomTypeId, d, args.ratePlan)
+    const { rate, weekend } = nightlyRate(args.roomTypeId, d, args.ratePlan, args.lockedRates)
     nights.push({ date: toISO(d), rate, weekend })
   }
   const roomSubtotal = round(nights.reduce((s, x) => s + x.rate, 0))
@@ -85,7 +103,7 @@ export function quote(args: {
 }
 
 export function quoteFor(r: Reservation) {
-  return quote({ roomTypeId: r.roomTypeId, checkIn: r.checkIn, checkOut: r.checkOut, ratePlan: r.ratePlan, adults: r.adults })
+  return quote({ roomTypeId: r.roomTypeId, checkIn: r.checkIn, checkOut: r.checkOut, ratePlan: r.ratePlan, adults: r.adults, lockedRates: r.lockedRates })
 }
 
 /** Amount to collect at booking. Non-refundable plans always charge in full. */

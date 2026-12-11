@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { BedDouble, CalendarDays, Command, LayoutDashboard, ListChecks, Menu, Plus, RotateCcw, Search } from 'lucide-react'
+import { BedDouble, CalendarDays, Command, LayoutDashboard, ListChecks, Menu, Plus, RotateCcw, Search, Tags, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { CommandPalette } from './components/CommandPalette'
 import { useToast } from './components/Toast'
@@ -11,15 +11,22 @@ import { CalendarPage } from './pages/CalendarPage'
 import { Dashboard } from './pages/Dashboard'
 import { ReservationsPage } from './pages/ReservationsPage'
 import { RoomsPage } from './pages/RoomsPage'
+import { RatesPage } from './pages/RatesPage'
+import { GuestsPage } from './pages/GuestsPage'
+import { GuestDrawer } from './features/GuestDrawer'
+import { RateEditor } from './features/RateEditor'
+import type { RoomTypeId } from './types'
 import { useStore } from './store'
 
-export type View = 'dashboard' | 'calendar' | 'reservations' | 'rooms'
+export type View = 'dashboard' | 'calendar' | 'reservations' | 'guests' | 'rooms' | 'rates'
 
 const NAV: { id: View; label: string; icon: typeof CalendarDays }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'reservations', label: 'Reservations', icon: ListChecks },
+  { id: 'guests', label: 'Guests', icon: Users },
   { id: 'rooms', label: 'Rooms', icon: BedDouble },
+  { id: 'rates', label: 'Rates', icon: Tags },
 ]
 
 const viewFromHash = (): View => {
@@ -35,6 +42,13 @@ export default function App() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [palette, setPalette] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [guestKey, setGuestKey] = useState<string | null>(null)
+  const [rateEdit, setRateEdit] = useState<{ typeId: RoomTypeId; date: string } | null>(null)
+  const editRate = (typeId: RoomTypeId, date: string) => setRateEdit({ typeId, date })
+  const openStay = (id: string) => {
+    setGuestKey(null)
+    setOpenId(id)
+  }
 
   const nav = useCallback((v: View) => {
     setView(v)
@@ -47,6 +61,8 @@ export default function App() {
     const onHash = () => {
       setView(viewFromHash())
       setMenu(false)
+      setRateEdit(null)
+      setGuestKey(null)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
@@ -154,7 +170,9 @@ export default function App() {
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto">
           {view === 'dashboard' && <Dashboard onOpen={setOpenId} onNav={nav} />}
-          {view === 'calendar' && <CalendarPage onBook={setDraft} onOpen={setOpenId} />}
+          {view === 'calendar' && <CalendarPage onBook={setDraft} onOpen={setOpenId} onEditRate={editRate} />}
+          {view === 'guests' && <GuestsPage onOpenGuest={setGuestKey} onOpenStay={openStay} />}
+          {view === 'rates' && <RatesPage onEdit={editRate} />}
           {view === 'reservations' && <ReservationsPage onOpen={setOpenId} />}
           {view === 'rooms' && <RoomsPage onOpen={setOpenId} onBook={(roomId) => setDraft({ roomId })} />}
         </main>
@@ -170,7 +188,9 @@ export default function App() {
           }}
         />
       )}
-      {openId && <ReservationDrawer id={openId} onClose={() => setOpenId(null)} />}
+      {openId && <ReservationDrawer id={openId} onClose={() => setOpenId(null)} onOpenGuest={setGuestKey} />}
+      {guestKey && <GuestDrawer guestKey={guestKey} onClose={() => setGuestKey(null)} onOpenStay={openStay} />}
+      {rateEdit && <RateEditor typeId={rateEdit.typeId} date={rateEdit.date} onClose={() => setRateEdit(null)} />}
       {palette && <CommandPalette onClose={() => setPalette(false)} onNav={nav} onNew={newRes} onOpen={setOpenId} />}
     </div>
   )

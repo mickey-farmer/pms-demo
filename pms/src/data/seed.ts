@@ -1,7 +1,7 @@
 import { addDays, differenceInCalendarDays } from 'date-fns'
 import { quote, depositDue } from '../lib/pricing'
 import { confirmationCode, toISO } from '../lib/format'
-import type { Guest, Housekeeping, RatePlanId, Reservation, ResStatus, Source } from '../types'
+import type { Guest, GuestNote, Housekeeping, NoteTag, RatePlanId, Reservation, ResStatus, Source } from '../types'
 import { ROOMS, ROOM_TYPES } from './hotel'
 
 /** Small deterministic PRNG so the demo data is stable between reloads. */
@@ -149,7 +149,54 @@ export function seedReservations(today: Date): Reservation[] {
       cursor = checkOut
     }
   }
+
+  // Most future bookings hold a room *type*, not a room: the desk assigns rooms on the day.
+  // Keep a few pre-assigned (special requests, connecting rooms...) and half of today's arrivals.
+  const assign = mulberry32(42)
+  for (const r of out) {
+    if (r.status !== 'confirmed') continue
+    const keep = r.checkIn === todayISO ? assign() < 0.5 : assign() < 0.2
+    if (!keep) r.roomId = null
+  }
   return out
+}
+
+/** A handful of notes on returning guests, so profiles have history from day one. */
+export function seedNotes(reservations: Reservation[], today: Date): GuestNote[] {
+  const byEmail = (first: string) => reservations.filter((r) => r.guest.firstName === first).sort((a, b) => a.checkIn.localeCompare(b.checkIn))
+  const notes: GuestNote[] = []
+  const add = (first: string, text: string, tags: NoteTag[], daysAgo: number, opts: { pinned?: boolean; by?: string } = {}) => {
+    const stays = byEmail(first)
+    if (!stays.length) return
+    const at = addDays(today, -daysAgo)
+    // Attach to the most recent stay that had started by then.
+    const stay = [...stays].reverse().find((r) => r.checkIn <= toISO(at)) ?? stays[0]
+    const email = stay.guest.email.toLowerCase()
+    notes.push({
+      id: `note_${notes.length + 1}`,
+      guestKey: email,
+      reservationId: stay.id,
+      resCode: stay.code,
+      text,
+      tags,
+      pinned: opts.pinned,
+      by: opts.by ?? 'Front desk',
+      at: `${toISO(at)}T${String(8 + (notes.length % 10)).padStart(2, '0')}:15:00`,
+    })
+  }
+  add('Amara', 'Always asks for a high floor away from the ice machine. Takes oat milk with coffee.', ['preference'], 220, { pinned: true, by: 'Riley C.' })
+  add('Amara', 'Left a lovely review mentioning Noor by name. Sent a thank-you card.', ['great'], 40, { by: 'Noor H.' })
+  add('Felix', 'Raised his voice at the desk over the amenity fee and used abusive language toward staff. Manager stepped in; fee explained, not waived.', ['caution', 'billing'], 63, { pinned: true, by: 'Shift lead' })
+  add('Felix', 'Calm this stay. Explained the amenity fee up front at check-in, no issues.', ['billing'], 9, { by: 'Front desk' })
+  add('Wren', 'Uses a wheelchair: needs a ground-floor room with the roll-in shower (101 or 102).', ['accessibility'], 120, { pinned: true, by: 'Front desk' })
+  add('Isla', 'Heater in 205 failed overnight. Moved to 207, comped one night (approved by GM).', ['issue'], 18, { by: 'Shift lead' })
+  add('Mateo', 'Regular since 2024, comes for the folk festival. Likes room 104, the garden view.', ['great', 'preference'], 300, { pinned: true })
+  add('Somchai', 'Card declined twice at check-in; paid by bank transfer instead. Ask for the deposit up front.', ['billing'], 75)
+  add('Juniper', 'Travels with a service dog (Biscuit). No pet fee applies to service animals.', ['accessibility', 'preference'], 30)
+  add('Oliver', 'Damaged the bathroom door (forced lock). Charged $180 repair, guest disputed it, upheld by GM.', ['caution', 'issue'], 140, { by: 'GM' })
+  add('Hana', 'Allergic to feathers: synthetic pillows and duvet, every time.', ['preference', 'accessibility'], 95, { pinned: true })
+  add('Priya', 'Booked the anniversary package; sent a cheese plate up on night two. Very happy.', ['great'], 12)
+  return notes
 }
 
 export function seedHousekeeping(reservations: Reservation[], today: Date): Record<string, Housekeeping> {
@@ -161,11 +208,29 @@ export function seedHousekeeping(reservations: Reservation[], today: Date): Reco
     const roll = rnd()
     hk[room.id] = departedToday ? 'dirty' : roll < 0.12 ? 'dirty' : roll < 0.55 ? 'clean' : 'inspected'
   }
-  // Put one room out of order: pick one that is empty tonight and has nobody arriving.
-  const ooo = ROOMS.find((room) => !reservations.some((r) => r.roomId === room.id && isActive(r) && r.checkIn <= t && r.checkOut > t))
-  if (ooo) hk[ooo.id] = 'out_of_order'
+  // Put one room out of order: empty tonight, and its room type can spare it for the next week.
+  const spare = (room: (typeof ROOMS)[number]) => {
+    for (let i = 0; i < 7; i++) {
+      const iso = toISO(addDays(today, i))
+      const rooms = ROOMS.filter((x) => x.typeId === room.typeId).length
+      const held = reservations.filter((r) => r.roomTypeId === room.typeId && isActive(r) && r.status !== 'checked_out' && r.checkIn <= iso && r.checkOut > iso).length
+      if (rooms - held < 1) return false
+    }
+    return true
+  }
+  const busy = (id: string, pred: (r: Reservation) => boolean) => reservations.some((r) => r.roomId === id && isActive(r) && r.checkOut > t && pred(r))
+  const ooo =
+    ROOMS.find((room) => spare(room) && !busy(room.id, () => true)) ??
+    // Fallback: no one is in the room, so move its future (not yet arrived) bookings back to unassigned.
+    ROOMS.find((room) => spare(room) && !busy(room.id, (r) => r.status === 'checked_in' || r.checkIn <= t))
+  if (ooo) {
+    hk[ooo.id] = 'out_of_order'
+    for (const r of reservations) if (r.roomId === ooo.id && r.status === 'confirmed' && r.checkIn > t) r.roomId = null
+  }
   return hk
 }
+
+export const SEED_OOO_REASON = 'Shower valve leaking into the room below. Plumber booked for Monday.'
 
 export const isActive = (r: Reservation) => r.status !== 'cancelled'
 

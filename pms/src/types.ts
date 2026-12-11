@@ -72,7 +72,8 @@ export interface Payment {
 export interface Reservation {
   id: string
   code: string
-  roomId: string
+  /** null until the front desk assigns a room (normally at check-in) */
+  roomId: string | null
   roomTypeId: RoomTypeId
   checkIn: string // yyyy-MM-dd
   checkOut: string // yyyy-MM-dd
@@ -86,4 +87,43 @@ export interface Reservation {
   source: Source
   requests: string
   createdAt: string
+  /** room rate per night (Flexible-plan equivalent) locked in when a rate changed after booking */
+  lockedRates?: Record<string, number>
+}
+
+/** Rate management: a manual override of a room type's rate for one night. */
+export interface RateChange {
+  id: string
+  typeId: RoomTypeId
+  dates: string[]
+  from: number[]
+  to: number
+  reason: string
+  by: string
+  at: string // ISO timestamp
+}
+
+export interface HkEvent {
+  id: string
+  roomId: string
+  from: Housekeeping
+  to: Housekeeping
+  reason?: string
+  by: string
+  at: string
+}
+
+export type NoteTag = 'great' | 'preference' | 'accessibility' | 'issue' | 'caution' | 'billing'
+
+/** Notes belong to the guest profile, and remember the stay they were written on. */
+export interface GuestNote {
+  id: string
+  guestKey: string
+  reservationId?: string
+  resCode?: string
+  text: string
+  tags: NoteTag[]
+  pinned?: boolean
+  by: string
+  at: string
 }

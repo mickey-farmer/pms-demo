@@ -10,7 +10,8 @@ import { useStore } from '../store'
 import { useToast } from '../components/Toast'
 import { Button, HK_META, STATUS_META, TypeSwatch } from '../components/ui'
 import type { BookingDraft } from '../features/NewReservation'
-import type { RoomTypeId } from '../types'
+import type { Reservation, RoomTypeId } from '../types'
+import { typeAvailability, unassignedLanes } from '../lib/ops'
 
 const ROW_H = 44
 
@@ -27,7 +28,7 @@ function useLabelWidth() {
   return wide ? 176 : 96
 }
 
-export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: BookingDraft) => void; onOpen: (id: string) => void; focusDate?: string }) {
+export function CalendarPage({ onBook, onOpen, onEditRate, focusDate }: { onBook: (d: BookingDraft) => void; onOpen: (id: string) => void; onEditRate?: (typeId: RoomTypeId, iso: string) => void; focusDate?: string }) {
   const store = useStore()
   const toast = useToast()
   const today = parseISO(store.today)
@@ -78,11 +79,45 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
         toast({ tone: 'warning', title: 'Overlaps another booking', body: 'Drag across empty nights only.' })
         return
       }
+      const typeId = ROOMS.find((r) => r.id === s.roomId)!.typeId
+      if (typeAvailability(store.reservations, store.housekeeping, typeId, checkIn, checkOut) === 0) {
+        toast({ tone: 'warning', title: 'Room type is full', body: 'Unassigned bookings already hold every room of this type on those nights.' })
+        return
+      }
       onBook({ roomId: s.roomId, checkIn, checkOut })
     }
     window.addEventListener('mouseup', up)
     return () => window.removeEventListener('mouseup', up)
   }, [start, store, onBook, toast])
+
+  const renderBar = (r: Reservation, unassigned = false) => {
+                        // Bars run from mid-day of arrival to mid-day of departure, like a real tape chart.
+                        const from = differenceInCalendarDays(parseISO(r.checkIn), start) + 0.5
+                        const to = differenceInCalendarDays(parseISO(r.checkOut), start) + 0.5
+                        const left = Math.max(from, 0)
+                        const right = Math.min(to, span)
+                        if (right <= left) return null
+                        const meta = STATUS_META[r.status]
+                        return (
+                          <button
+                            key={r.id}
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={() => onOpen(r.id)}
+                            title={`${r.guest.firstName} ${r.guest.lastName} · ${r.code}`}
+                            style={{ left: left * cellW + 2, width: (right - left) * cellW - 4, top: 6, height: ROW_H - 12 }}
+                            className={clsx(
+                              'absolute z-[5] flex items-center gap-1.5 overflow-hidden whitespace-nowrap border-l-[3px] px-2 text-left text-xs font-medium shadow-sm shadow-ink/5 transition',
+                              meta.bar,
+                              unassigned && 'border border-l-2 border-dashed border-mist-300',
+                              from < 0 ? 'rounded-r-md border-l-0' : 'rounded-md',
+                              to > span && 'rounded-r-none',
+                            )}
+                          >
+                            {r.guest.vip && <Star className="size-3 shrink-0 fill-amber-400 text-amber-500" />}
+                            <span className="truncate">{r.guest.lastName}{(right - left) * cellW > 120 && `, ${r.guest.firstName}`}</span>
+                          </button>
+                        )
+  }
 
   const groups = (Object.keys(ROOM_TYPES) as RoomTypeId[]).map((t) => ({ type: ROOM_TYPES[t], rooms: ROOMS.filter((r) => r.typeId === t) }))
 
@@ -165,16 +200,36 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
                 </div>
                 {days.map((d, i) => {
                   const iso = toISO(d)
-                  const free = rooms.filter((r) => store.housekeeping[r.id] !== 'out_of_order' && !store.reservations.some((x) => isActive(x) && x.roomId === r.id && x.checkIn <= iso && x.checkOut > iso)).length
+                  const free = typeAvailability(store.reservations, store.housekeeping, type.id, iso, toISO(addDays(d, 1)))
+                  const nr = nightlyRate(type.id, d)
                   return (
                     <div key={i} style={{ width: cellW }} className="flex shrink-0 flex-col items-center justify-center border-r border-line/60 py-1 text-[10px] leading-tight">
                       <span className={clsx('font-semibold tabular-nums', free === 0 ? 'text-rose-600' : 'text-sage-700')}>{free === 0 ? 'Full' : `${free} left`}</span>
-                      {showRates && span === 14 && <span className="tabular-nums text-muted">${Math.round(nightlyRate(type.id, d).rate)}</span>}
+                      {showRates && span === 14 && (
+                        <button
+                          onClick={() => onEditRate?.(type.id, iso)}
+                          title={nr.overridden ? 'Rate changed manually · click to edit' : 'Click to change this rate'}
+                          className={clsx('rounded px-1 tabular-nums hover:bg-white hover:text-ink', nr.overridden ? 'font-semibold text-mist-700 underline decoration-dotted' : 'text-muted')}
+                        >
+                          ${Math.round(nr.rate)}
+                        </button>
+                      )}
                     </div>
                   )
                 })}
               </div>
 
+              {unassignedLanes(visible, type.id).map((lane, li) => (
+                <div key={`u${li}`} className="flex border-b border-dashed border-mist-200 bg-mist-50/30" style={{ height: ROW_H }}>
+                  <div className="sticky left-0 z-10 flex w-24 shrink-0 items-center gap-1.5 border-r border-line bg-mist-50 px-2 sm:w-44 sm:px-4" title="Booked for this room type; the room is assigned on arrival">
+                    <span className="text-[11px] font-medium text-mist-700">Unassigned</span>
+                  </div>
+                  <div className="relative flex">
+                    {days.map((d, i) => <div key={i} style={{ width: cellW }} className={clsx('h-full shrink-0 border-r border-line/40', isSameDay(d, today) && 'bg-sage-50/50')} />)}
+                    {lane.map((r) => renderBar(r, true))}
+                  </div>
+                </div>
+              ))}
               {rooms.map((room) => {
                 const hk = store.housekeeping[room.id]
                 const bars = visible.filter((r) => r.roomId === room.id)
@@ -206,33 +261,7 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
                           />
                         )
                       })}
-                      {bars.map((r) => {
-                        // Bars run from mid-day of arrival to mid-day of departure, like a real tape chart.
-                        const from = differenceInCalendarDays(parseISO(r.checkIn), start) + 0.5
-                        const to = differenceInCalendarDays(parseISO(r.checkOut), start) + 0.5
-                        const left = Math.max(from, 0)
-                        const right = Math.min(to, span)
-                        if (right <= left) return null
-                        const meta = STATUS_META[r.status]
-                        return (
-                          <button
-                            key={r.id}
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={() => onOpen(r.id)}
-                            title={`${r.guest.firstName} ${r.guest.lastName} · ${r.code}`}
-                            style={{ left: left * cellW + 2, width: (right - left) * cellW - 4, top: 6, height: ROW_H - 12 }}
-                            className={clsx(
-                              'absolute z-[5] flex items-center gap-1.5 overflow-hidden whitespace-nowrap border-l-[3px] px-2 text-left text-xs font-medium shadow-sm shadow-ink/5 transition',
-                              meta.bar,
-                              from < 0 ? 'rounded-r-md border-l-0' : 'rounded-md',
-                              to > span && 'rounded-r-none',
-                            )}
-                          >
-                            {r.guest.vip && <Star className="size-3 shrink-0 fill-amber-400 text-amber-500" />}
-                            <span className="truncate">{r.guest.lastName}{(right - left) * cellW > 120 && `, ${r.guest.firstName}`}</span>
-                          </button>
-                        )
-                      })}
+                      {bars.map((r) => renderBar(r))}
                     </div>
                   </div>
                 )

@@ -12,7 +12,9 @@ import { depositDue, nightlyRate, quote, type Quote } from '../lib/pricing'
 import { useStore } from '../store'
 import { useToast } from '../components/Toast'
 import { Button, Field, Input, Select, TypeSwatch } from '../components/ui'
-import type { DepositPolicy, Guest, PaymentMethod, RatePlanId, Reservation, RoomTypeId, Source } from '../types'
+import type { DepositPolicy, Guest, NoteTag, PaymentMethod, RatePlanId, Reservation, RoomTypeId, Source } from '../types'
+import { TAG_META, assignableRooms, buildProfiles, guestKey, typeAvailability } from '../lib/ops'
+import { TagChip, TagPicker, sortNotes } from './Notes'
 
 export interface BookingDraft {
   roomId?: string
@@ -66,6 +68,10 @@ export function NewReservation({
   const [ratePlan, setRatePlan] = useState<RatePlanId>('flex')
   const [roomTypeId, setRoomTypeId] = useState<RoomTypeId | null>(presetRoom?.typeId ?? null)
   const [roomId, setRoomId] = useState<string>(presetRoom?.id ?? '')
+  // Rooms are normally assigned on arrival. Pre-assigning is opt-in (or comes from booking a specific room on the calendar).
+  const [assignNow, setAssignNow] = useState(!!presetRoom)
+  const [bookingNote, setBookingNote] = useState('')
+  const [noteTags, setNoteTags] = useState<NoteTag[]>([])
   const [source, setSource] = useState<Source>('Direct')
 
   // ── guest
@@ -90,24 +96,30 @@ export function NewReservation({
   const freeRoomsByType = useMemo(() => {
     const out = {} as Record<RoomTypeId, string[]>
     for (const t of Object.keys(ROOM_TYPES) as RoomTypeId[]) {
-      out[t] = datesValid
-        ? ROOMS.filter((r) => r.typeId === t && store.housekeeping[r.id] !== 'out_of_order' && roomIsFree(store.reservations, r.id, checkIn, checkOut)).map((r) => r.id)
-        : []
+      out[t] = datesValid ? assignableRooms(store.reservations, store.housekeeping, t, checkIn, checkOut).map((r) => r.id) : []
     }
+    return out
+  }, [store.reservations, store.housekeeping, checkIn, checkOut, datesValid])
+
+  const availByType = useMemo(() => {
+    const out = {} as Record<RoomTypeId, number>
+    for (const t of Object.keys(ROOM_TYPES) as RoomTypeId[]) out[t] = datesValid ? typeAvailability(store.reservations, store.housekeeping, t, checkIn, checkOut) : 0
     return out
   }, [store.reservations, store.housekeeping, checkIn, checkOut, datesValid])
 
   // Keep the assigned room valid as dates / type change.
   useEffect(() => {
-    if (!roomTypeId) return
+    if (!roomTypeId || !assignNow) return
     const free = freeRoomsByType[roomTypeId]
     if (!free.includes(roomId)) setRoomId(free[0] ?? '')
-  }, [roomTypeId, freeRoomsByType, roomId])
+  }, [roomTypeId, freeRoomsByType, roomId, assignNow])
 
   const q: Quote | null = roomTypeId && datesValid ? quote({ roomTypeId, checkIn, checkOut, ratePlan, adults }) : null
   const brand = detectBrand(cardNumber)
   const dueNow = q ? (method === 'property' ? 0 : depositDue(q, ratePlan === 'nonref' ? 'full' : deposit, ratePlan)) : 0
   const pronouns = guest.pronouns === '__custom' ? customPronouns.trim() : guest.pronouns
+  const profiles = useMemo(() => buildProfiles(store.reservations, store.notes), [store.reservations, store.notes])
+  const returning = EMAIL_RE.test(guest.email.trim()) ? profiles.get(guestKey(guest)) : undefined
   const country = COUNTRIES.find((c) => c.code === guest.address.country) ?? COUNTRIES[0]
 
   // ── validation
@@ -115,7 +127,7 @@ export function NewReservation({
     stay: {
       dates: !datesValid && (checkIn < today ? 'Arrival can’t be in the past' : 'Departure must be after arrival'),
       type: !roomTypeId && 'Choose a room type',
-      room: roomTypeId && !roomId && 'No rooms of this type are free for these dates',
+      room: roomTypeId && (availByType[roomTypeId] === 0 ? 'This room type is sold out for these dates' : assignNow && !roomId && 'No single room of this type is free for the whole stay. Let the desk assign it on arrival instead.'),
       occupancy: roomTypeId && guests > ROOM_TYPES[roomTypeId].maxOccupancy && `${ROOM_TYPES[roomTypeId].name} sleeps up to ${ROOM_TYPES[roomTypeId].maxOccupancy}`,
     },
     guest: {
@@ -150,8 +162,8 @@ export function NewReservation({
 
   function confirm() {
     if (!q || !roomTypeId) return
-    if (!roomIsFree(store.reservations, roomId, checkIn, checkOut)) {
-      toast({ tone: 'warning', title: 'Room just got booked', body: 'Pick another room on the Stay step.' })
+    if (typeAvailability(store.reservations, store.housekeeping, roomTypeId, checkIn, checkOut) === 0 || (assignNow && !roomIsFree(store.reservations, roomId, checkIn, checkOut))) {
+      toast({ tone: 'warning', title: 'That just got booked', body: 'Check availability on the Stay step.' })
       setStep(0)
       return
     }
@@ -159,7 +171,7 @@ export function NewReservation({
     const res: Reservation = {
       id: `res_${uid()}`,
       code: confirmationCode(),
-      roomId,
+      roomId: assignNow ? roomId : null,
       roomTypeId,
       checkIn,
       checkOut,
@@ -180,6 +192,7 @@ export function NewReservation({
       createdAt: today,
     }
     store.addReservation(res)
+    if (bookingNote.trim()) store.addNote({ guestKey: guestKey(res.guest), reservationId: res.id, resCode: res.code, text: bookingNote.trim(), tags: noteTags })
     setDone(res)
   }
 
@@ -203,7 +216,7 @@ export function NewReservation({
           <TypeSwatch typeId={roomTypeId} className="size-10 rounded-xl" />
           <div>
             <p className="font-semibold">{ROOM_TYPES[roomTypeId].name}</p>
-            <p className="text-xs text-muted">{roomId ? `Room ${ROOMS.find((r) => r.id === roomId)?.number} · ` : ''}{RATE_PLANS[ratePlan].name}</p>
+            <p className="text-xs text-muted">{assignNow && roomId ? `Room ${ROOMS.find((r) => r.id === roomId)?.number} · ` : 'Room assigned on arrival · '}{RATE_PLANS[ratePlan].name}</p>
           </div>
         </div>
       ) : (
@@ -301,7 +314,7 @@ export function NewReservation({
                   <Section title="Room type" icon={BedDouble} error={show(0) && (errors.stay.type || errors.stay.occupancy || errors.stay.room)}>
                     <div className="grid gap-3 sm:grid-cols-2">
                       {Object.values(ROOM_TYPES).map((t) => {
-                        const free = freeRoomsByType[t.id].length
+                        const free = availByType[t.id]
                         const tooSmall = guests > t.maxOccupancy
                         const disabled = free === 0 || tooSmall
                         const fromRate = datesValid ? quote({ roomTypeId: t.id, checkIn, checkOut, ratePlan, adults }).avgNightly : nightlyRate(t.id, parseISO(checkIn), ratePlan).rate
@@ -343,9 +356,20 @@ export function NewReservation({
                     </div>
                   </Section>
 
-                  {roomTypeId && freeRoomsByType[roomTypeId].length > 0 && (
+                  {roomTypeId && availByType[roomTypeId] > 0 && (
                     <Section title="Room assignment" icon={Building2}>
-                      <div className="flex flex-wrap gap-2">
+                      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-3.5">
+                        <input type="checkbox" className="mt-0.5 size-4 accent-mist-600" checked={assignNow} onChange={(e) => setAssignNow(e.target.checked)} />
+                        <span className="text-sm">
+                          <span className="font-medium">Assign a specific room now</span>
+                          <span className="block text-xs text-muted">
+                            Off by default: we hold a {ROOM_TYPES[roomTypeId].name} and the desk picks the room on arrival, based on what’s clean and ready.
+                            Pre-assigning is a promise to the guest, so save it for real needs like accessibility or connecting rooms.
+                          </span>
+                        </span>
+                      </label>
+                      {assignNow && (
+                      <div className="mt-3 flex flex-wrap gap-2">
                         {freeRoomsByType[roomTypeId].map((id) => {
                           const room = ROOMS.find((r) => r.id === id)!
                           const hk = store.housekeeping[id]
@@ -359,6 +383,8 @@ export function NewReservation({
                           )
                         })}
                       </div>
+                      )}
+                      {show(0) && errors.stay.room && <p className="mt-2 text-xs text-rose-600">{errors.stay.room}</p>}
                     </Section>
                   )}
 
@@ -374,6 +400,22 @@ export function NewReservation({
 
               {step === 1 && (
                 <div className="space-y-8">
+                  {returning && (
+                    <div className="pop-in rounded-2xl border border-mist-200 bg-mist-50/60 p-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold">Welcome back, {returning.guest.firstName}</p>
+                        <span className="text-xs text-muted">{returning.stays.length} stay{returning.stays.length > 1 ? 's' : ''} · {returning.nights} nights · {fmtMoney0(returning.spend)} lifetime</span>
+                        {returning.tags.map((t) => <TagChip key={t} tag={t} size="xs" />)}
+                        <Button size="sm" className="ml-auto" onClick={() => setGuest({ ...returning.guest, email: guest.email })}>Use saved details</Button>
+                      </div>
+                      {sortNotes(returning.notes).slice(0, 2).map((n) => (
+                        <p key={n.id} className="mt-2 rounded-lg bg-white px-3 py-2 text-sm">
+                          {n.tags[0] && <span className="mr-1.5" aria-hidden>{TAG_META[n.tags[0]].emoji}</span>}
+                          {n.text}
+                        </p>
+                      ))}
+                    </div>
+                  )}
                   <Section title="Guest details" icon={Users}>
                     <div className="grid grid-cols-2 gap-4">
                       <Field label="First name" error={show(1) && errors.guest.firstName}>
@@ -549,7 +591,7 @@ export function NewReservation({
                       <ReviewBlock title="Stay" onEdit={() => setStep(0)}>
                         <p className="font-medium">{fmtDate(checkIn)} → {fmtDate(checkOut)}</p>
                         <p>{q.nightCount} nights · {adults} adult{adults > 1 ? 's' : ''}{children ? ` · ${children} child${children > 1 ? 'ren' : ''}` : ''}</p>
-                        <p>{ROOM_TYPES[roomTypeId].name} · Room {ROOMS.find((r) => r.id === roomId)?.number}</p>
+                        <p>{ROOM_TYPES[roomTypeId].name} · {assignNow && roomId ? `Room ${ROOMS.find((r) => r.id === roomId)?.number}` : 'room assigned on arrival'}</p>
                         <p>{RATE_PLANS[ratePlan].name} · via {source}</p>
                       </ReviewBlock>
                       <ReviewBlock title="Guest" onEdit={() => setStep(1)}>
@@ -569,6 +611,11 @@ export function NewReservation({
                         <p>{requests || <span className="text-muted">None</span>}</p>
                       </ReviewBlock>
                     </div>
+                  </Section>
+                  <Section title="Booking note (internal)" icon={Mail}>
+                    <textarea value={bookingNote} onChange={(e) => setBookingNote(e.target.value)} rows={2} placeholder="Anything the team should know: how the call went, promises made, things to watch for…" className="w-full rounded-lg border border-line bg-white p-3 text-sm outline-none focus:border-mist-400 focus:ring-4 focus:ring-mist-100" />
+                    <div className="mt-2"><TagPicker value={noteTags} onChange={setNoteTags} /></div>
+                    <p className="mt-1.5 text-xs text-muted">Saved to the guest’s profile, so it follows them to future stays. Guests never see it.</p>
                   </Section>
                   <div className="rounded-xl border border-line bg-white p-4 text-sm">
                     <p className="font-medium">Cancellation policy · {RATE_PLANS[ratePlan].name}</p>
@@ -711,7 +758,7 @@ function CardPreview({ number, holder, expiry, brand }: { number: string; holder
 
 function Confirmation({ res, onClose, onOpen, onEmail }: { res: Reservation; onClose: () => void; onOpen: () => void; onEmail: () => void }) {
   const q = quote(res)
-  const room = ROOMS.find((r) => r.id === res.roomId)!
+  const room = res.roomId ? ROOMS.find((r) => r.id === res.roomId) : undefined
   return (
     <div className="flex flex-1 items-center justify-center overflow-y-auto p-8">
       <div className="w-full max-w-lg text-center">
@@ -722,7 +769,7 @@ function Confirmation({ res, onClose, onOpen, onEmail }: { res: Reservation; onC
         </div>
         <h3 className="mt-5 font-display text-2xl font-semibold">Reservation confirmed</h3>
         <p className="mt-1 text-muted">
-          {res.guest.firstName} {res.guest.lastName} is booked into Room {room.number}.
+          {res.guest.firstName} {res.guest.lastName} is booked into {room ? `Room ${room.number}` : `a ${ROOM_TYPES[res.roomTypeId].name}`}.{!room && ' The desk assigns the room on arrival.'}
         </p>
         <div className="mt-6 rounded-2xl border border-line bg-white p-5 text-left text-sm">
           <div className="flex items-center justify-between border-b border-dashed border-line pb-3">

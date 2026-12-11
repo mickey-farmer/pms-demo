@@ -1,11 +1,11 @@
 import clsx from 'clsx'
-import { BedDouble, CalendarDays, CalendarPlus, LayoutDashboard, ListChecks, Search, User } from 'lucide-react'
+import { BedDouble, CalendarDays, CalendarPlus, LayoutDashboard, ListChecks, Search, Tags, User, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ROOM_BY_ID } from '../data/hotel'
 import { fmtDate } from '../lib/format'
 import { useStore } from '../store'
 import { Kbd, StatusChip } from './ui'
 import type { View } from '../App'
+import { roomLabel } from '../lib/ops'
 
 interface Item {
   id: string
@@ -28,12 +28,14 @@ export function CommandPalette({ onClose, onNav, onNew, onOpen }: { onClose: () 
       { id: 'cal', label: 'Go to Calendar', icon: CalendarDays, run: () => onNav('calendar') },
       { id: 'res', label: 'Go to Reservations', icon: ListChecks, run: () => onNav('reservations') },
       { id: 'rooms', label: 'Go to Rooms & housekeeping', icon: BedDouble, run: () => onNav('rooms') },
+      { id: 'guests', label: 'Go to Guests & notes', icon: Users, run: () => onNav('guests') },
+      { id: 'rates', label: 'Go to Rates', icon: Tags, run: () => onNav('rates') },
     ]
     const needle = q.trim().toLowerCase()
     const acts = actions.filter((a) => !needle || a.label.toLowerCase().includes(needle))
     if (!needle) return acts
     const res = store.reservations
-      .filter((r) => `${r.guest.firstName} ${r.guest.lastName} ${r.code} ${ROOM_BY_ID[r.roomId].number}`.toLowerCase().includes(needle))
+      .filter((r) => `${r.guest.firstName} ${r.guest.lastName} ${r.code} ${roomLabel(r)}`.toLowerCase().includes(needle))
       .sort((a, b) => Math.abs(Date.parse(a.checkIn) - Date.now()) - Math.abs(Date.parse(b.checkIn) - Date.now()))
       .slice(0, 8)
       .map<Item>((r) => ({
@@ -41,7 +43,7 @@ export function CommandPalette({ onClose, onNav, onNew, onOpen }: { onClose: () 
         label: `${r.guest.firstName} ${r.guest.lastName}`,
         hint: (
           <span className="flex items-center gap-2">
-            <span className="font-mono">{r.code}</span> · Rm {ROOM_BY_ID[r.roomId].number} · {fmtDate(r.checkIn, 'MMM d')} <StatusChip status={r.status} />
+            <span className="font-mono">{r.code}</span> · {r.roomId ? `Rm ${roomLabel(r)}` : 'Unassigned'} · {fmtDate(r.checkIn, 'MMM d')} <StatusChip status={r.status} />
           </span>
         ),
         icon: User,

@@ -183,7 +183,7 @@ function MovementList({ title, icon: Icon, items, onOpen, empty, doneStatus }: {
                     {r.guest.vip && <Star className="size-3 fill-amber-400 text-amber-500" />}
                     {r.guest.pronouns && <span className="text-xs font-normal text-muted">{r.guest.pronouns}</span>}
                   </p>
-                  <p className="flex items-center gap-1 text-xs text-muted"><BedDouble className="size-3" /> {ROOM_BY_ID[r.roomId].number} · {r.source}{balance(r) > 0.005 && ` · ${fmtMoney(balance(r))} due`}</p>
+                  <p className="flex items-center gap-1 text-xs text-muted"><BedDouble className="size-3" /> {r.roomId ? ROOM_BY_ID[r.roomId].number : 'No room yet'} · {r.source}{balance(r) > 0.005 && ` · ${fmtMoney(balance(r))} due`}</p>
                 </div>
                 <StatusChip status={r.status} />
               </button>

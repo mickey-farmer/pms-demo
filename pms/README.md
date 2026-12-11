@@ -13,7 +13,10 @@ Front-desk property management for **Sage Harbor Inn**, a fictional 23-room bout
   4. *Review*: summary with edit links and policy acceptance, then a confirmation code
 - **Reservation drawer**: check in (warns if the room isn't clean), check out and settle the balance, collect payment, cancel (shows the policy), resend confirmation.
 - **Reservations list**: tabs, search, CSV export.
-- **Rooms & housekeeping**: one-tap status changes; check-out marks the room dirty.
+- **Room assignment on arrival**: new bookings hold a room *type*, not a room, by default (pre-assigning is opt-in, with a warning). Unassigned stays sit in dashed lanes on the calendar and count against type inventory; the desk picks a ready room in the drawer before check-in.
+- **Rooms & housekeeping**: one-tap Dirty / Clean / Inspected / Out of order. OOO needs a reason (and warns about guests or upcoming bookings); every change is logged in a per-room status history. Check-out marks the room dirty.
+- **Rates**: a 14-day rate grid, and rate changes from there or by tapping a rate on the calendar. Every change needs a reason and lands in a change log. Existing bookings keep the price they were quoted.
+- **Guest profiles & notes**: stays are joined into one profile per guest (by email). Notes written on a booking follow the guest, with tags (Caution, Issue, Great guest, Preference, Accessibility, Billing) and pinning. The Guests page searches guests and the full note history, filterable by tag. Returning guests are flagged in the booking wizard with their top notes.
 - **Command palette** (⌘/Ctrl + K) and the **N** shortcut for a new reservation.
 
 ## Business rules (single source: `src/data/hotel.ts`)
