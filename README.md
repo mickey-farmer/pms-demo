@@ -9,6 +9,12 @@ A two-part portfolio project showing how a hotel system and the learning program
 
 The internal docs (SOPs, policies, escalation paths, macros) live in a Notion knowledge base that is structured so **people and AI tools** can both read it: one source of truth, tagged by role, product area and verification status.
 
+**Live demo:** https://mickey-farmer.github.io/pms-demo/ (landing page → [PMS](https://mickey-farmer.github.io/pms-demo/pms/) · [Academy](https://mickey-farmer.github.io/pms-demo/lms/))
+
+## Deploy
+
+Every push to `main` builds both apps and publishes them to GitHub Pages (`.github/workflows/pages.yml`). `scripts/assemble.sh` puts the landing page from `site/` at the root, with the apps under `/pms/` and `/lms/`.
+
 ## Run it
 
 The two apps are npm workspaces, so one install at the root covers both.
