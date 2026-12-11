@@ -14,6 +14,19 @@ import type { RoomTypeId } from '../types'
 
 const ROW_H = 44
 
+/** Room-label column width: narrower on phones so more nights fit on screen. */
+function useLabelWidth() {
+  const q = '(min-width: 640px)'
+  const [wide, setWide] = useState(() => window.matchMedia(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia(q)
+    const on = () => setWide(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return wide ? 176 : 96
+}
+
 export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: BookingDraft) => void; onOpen: (id: string) => void; focusDate?: string }) {
   const store = useStore()
   const toast = useToast()
@@ -22,6 +35,7 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
   const [start, setStart] = useState(() => addDays(focusDate ? parseISO(focusDate) : today, -2))
   const [showRates, setShowRates] = useState(true)
   const cellW = span === 14 ? 76 : 42
+  const labelW = useLabelWidth()
 
   const days = useMemo(() => Array.from({ length: span }, (_, i) => addDays(start, i)), [start, span])
   const startISO = toISO(start)
@@ -74,16 +88,16 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-3 px-8 pb-4 pt-6">
+      <div className="flex flex-wrap items-center gap-3 px-4 pb-4 pt-5 sm:px-8 sm:pt-6">
         <div>
           <h1 className="font-display text-2xl font-semibold">Calendar</h1>
           <p className="text-sm text-muted">{format(start, 'MMM d')} – {format(addDays(start, span - 1), 'MMM d, yyyy')}</p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <p className="mr-3 hidden items-center gap-1.5 text-xs text-muted xl:flex">
             <MousePointerClick className="size-3.5" /> Drag across empty nights to book
           </p>
-          <label className="mr-2 flex items-center gap-2 text-sm text-muted">
+          <label className="mr-2 flex items-center gap-2 text-sm text-muted max-sm:hidden">
             <input type="checkbox" className="accent-mist-600" checked={showRates} onChange={(e) => setShowRates(e.target.checked)} /> Rates
           </label>
           <div className="flex rounded-lg border border-line bg-white p-0.5">
@@ -99,7 +113,8 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
         </div>
       </div>
 
-      <div className="mx-8 mb-3 flex flex-wrap gap-4 text-xs text-muted">
+      <div className="mx-4 mb-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted sm:mx-8">
+        <span className="flex w-full items-center gap-1.5 font-medium text-mist-700 xl:hidden"><MousePointerClick className="size-3.5" /> Tap an empty night to book it</span>
         {(['confirmed', 'checked_in', 'checked_out'] as const).map((s) => (
           <span key={s} className="flex items-center gap-1.5"><span className={clsx('h-2.5 w-5 rounded-sm border-l-[3px]', STATUS_META[s].bar)} /> {STATUS_META[s].label}</span>
         ))}
@@ -109,11 +124,11 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
         ))}
       </div>
 
-      <div className="mx-8 mb-8 min-h-0 flex-1 overflow-auto rounded-2xl border border-line bg-white select-none">
-        <div style={{ width: 176 + span * cellW }} className="relative">
+      <div className="mx-4 mb-4 min-h-[60vh] flex-1 overflow-auto sm:mx-8 sm:mb-8 lg:min-h-0 rounded-2xl border border-line bg-white select-none">
+        <div style={{ width: labelW + span * cellW }} className="relative">
           {/* header */}
           <div className="sticky top-0 z-20 flex border-b border-line bg-white/95 backdrop-blur">
-            <div className="sticky left-0 z-10 flex w-44 shrink-0 items-end border-r border-line bg-white px-4 pb-2 text-xs font-medium text-muted">Room</div>
+            <div className="sticky left-0 z-10 flex w-24 shrink-0 items-end border-r border-line bg-white px-2 sm:w-44 sm:px-4 pb-2 text-xs font-medium text-muted">Room</div>
             {days.map((d, i) => {
               const isToday = isSameDay(d, today)
               const wk = d.getDay() === 5 || d.getDay() === 6
@@ -129,7 +144,7 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
 
           {/* occupancy */}
           <div className="flex border-b border-line bg-paper/60">
-            <div className="sticky left-0 z-10 w-44 shrink-0 border-r border-line bg-paper px-4 py-2 text-xs font-medium text-muted">Occupancy</div>
+            <div className="sticky left-0 z-10 w-24 shrink-0 border-r border-line bg-paper px-2 sm:w-44 sm:px-4 py-2 text-xs font-medium text-muted">Occupancy</div>
             {occupancy.map((o, i) => (
               <div key={i} style={{ width: cellW }} className="flex shrink-0 flex-col items-center justify-end gap-1 border-r border-line/60 px-1.5 py-1.5">
                 <div className="flex h-6 w-full flex-col justify-end overflow-hidden rounded bg-mist-50">
@@ -144,7 +159,7 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
             <div key={type.id}>
               {/* group header with per-day availability */}
               <div className="flex border-b border-line bg-mist-50/40">
-                <div className="sticky left-0 z-10 flex w-44 shrink-0 items-center gap-2 border-r border-line bg-mist-50 px-4 py-2">
+                <div className="sticky left-0 z-10 flex w-24 shrink-0 items-center gap-2 border-r border-line bg-mist-50 px-2 sm:w-44 sm:px-4 py-2">
                   <TypeSwatch typeId={type.id} />
                   <span className="truncate text-xs font-semibold">{type.name}</span>
                 </div>
@@ -165,9 +180,9 @@ export function CalendarPage({ onBook, onOpen, focusDate }: { onBook: (d: Bookin
                 const bars = visible.filter((r) => r.roomId === room.id)
                 return (
                   <div key={room.id} className="group/row flex border-b border-line/70" style={{ height: ROW_H }}>
-                    <div className="sticky left-0 z-10 flex w-44 shrink-0 items-center gap-2 border-r border-line bg-white px-4 group-hover/row:bg-paper">
+                    <div className="sticky left-0 z-10 flex w-24 shrink-0 items-center gap-2 border-r border-line bg-white px-2 sm:w-44 sm:px-4 group-hover/row:bg-paper">
                       <span className="text-sm font-semibold tabular-nums">{room.number}</span>
-                      <span className="truncate text-xs text-muted">{room.view}</span>
+                      <span className="hidden truncate text-xs text-muted sm:inline">{room.view}</span>
                       {(hk === 'dirty' || hk === 'out_of_order') && <span title={HK_META[hk].label} className={clsx('ml-auto size-2 shrink-0 rounded-full', HK_META[hk].dot)} />}
                     </div>
                     <div className="relative flex">

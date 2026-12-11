@@ -41,7 +41,7 @@ export function TeamPage() {
   const now = new Date().toISOString()
 
   return (
-    <div className="space-y-6 px-8 py-6">
+    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6">
       <PageHead title="Team progress" sub="One cohort across five properties and four languages. Time to competence is the headline number: days from first lesson to certification." />
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat label="Time to competence" value={`${ttc.toFixed(1)}d`} hint="Avg. days to certification · target 14d" tone="sage" />
@@ -50,7 +50,7 @@ export function TeamPage() {
         <Stat label="Avg. quiz score" value={`${Math.round(avg * 100)}%`} hint="Best attempt per quiz" />
       </div>
 
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {PROPERTIES.map((pr) => {
           const n = TEAM.filter((l) => l.property === pr.id).length
           return (
@@ -67,17 +67,17 @@ export function TeamPage() {
         })}
       </div>
 
-      <Card className="overflow-hidden">
+      <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-mist-50/60 text-left text-xs text-muted">
             <tr>
               <th className="px-4 py-2.5 font-medium">Learner</th>
-              <th className="px-4 py-2.5 font-medium">Property</th>
-              <th className="px-4 py-2.5 font-medium">Path</th>
-              <th className="w-48 px-4 py-2.5 font-medium">Progress</th>
-              <th className="px-4 py-2.5 font-medium">Avg. score</th>
-              <th className="px-4 py-2.5 font-medium">Last active</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
+              <th className="hidden px-4 py-2.5 font-medium md:table-cell">Property</th>
+              <th className="hidden px-4 py-2.5 font-medium lg:table-cell">Path</th>
+              <th className="px-4 py-2.5 font-medium sm:w-48">Progress</th>
+              <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Avg. score</th>
+              <th className="hidden px-4 py-2.5 font-medium lg:table-cell">Last active</th>
+              <th className="hidden px-4 py-2.5 font-medium md:table-cell">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -88,21 +88,23 @@ export function TeamPage() {
                 <tr key={l.id} className={clsx(l.id === 'me' && 'bg-sage-50/50')}>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2.5">
-                      <Avatar first={first} last={last} className="size-8 text-xs" />
+                      <Avatar first={first} last={last} className="size-8 text-xs max-sm:hidden" />
                       <div className="leading-tight">
                         <p className="font-medium">{l.name}</p>
                         {l.pronouns && <p className="text-xs text-muted">{l.pronouns}</p>}
+                        <p className="text-xs text-muted md:hidden">{PROPERTY_BY_ID[l.property].name}</p>
+                        <span className={clsx('mt-1 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium md:hidden', st.cls)}>{st.label}</span>
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-muted">{PROPERTY_BY_ID[l.property].name}</td>
-                  <td className="px-4 py-2.5">{PATHS.find((x) => x.id === l.pathId)?.role}</td>
+                  <td className="hidden px-4 py-2.5 text-muted md:table-cell">{PROPERTY_BY_ID[l.property].name}</td>
+                  <td className="hidden px-4 py-2.5 lg:table-cell">{PATHS.find((x) => x.id === l.pathId)?.role}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2"><Bar value={l.progress} /><span className="w-9 text-right text-xs tabular-nums text-muted">{Math.round(l.progress * 100)}%</span></div>
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums">{l.avgScore ? `${Math.round(l.avgScore * 100)}%` : '–'}</td>
-                  <td className="px-4 py-2.5 text-muted">{l.lastActiveDaysAgo === 0 ? 'Today' : `${l.lastActiveDaysAgo}d ago`}</td>
-                  <td className="px-4 py-2.5"><span className={clsx('whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', st.cls)}>{st.label}</span></td>
+                  <td className="hidden px-4 py-2.5 tabular-nums sm:table-cell">{l.avgScore ? `${Math.round(l.avgScore * 100)}%` : '–'}</td>
+                  <td className="hidden px-4 py-2.5 text-muted lg:table-cell">{l.lastActiveDaysAgo === 0 ? 'Today' : `${l.lastActiveDaysAgo}d ago`}</td>
+                  <td className="hidden px-4 py-2.5 md:table-cell"><span className={clsx('whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', st.cls)}>{st.label}</span></td>
                 </tr>
               )
             })}

@@ -38,3 +38,6 @@ body {
 
 @keyframes draw { to { stroke-dashoffset: 0; } }
 .draw-check { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw 500ms 150ms ease-out forwards; }
+
+/* Let grid children shrink below their content width, so long text truncates instead of pushing the page wider than the screen. */
+.grid > * { min-width: 0; }

@@ -175,7 +175,7 @@ function OrderBlock({ prompt, items, onAttempt, done }: { prompt: string; items:
     <Panel label="Put it in order" icon={<RotateCcw className="size-3.5" />} done={done && !checked && seq.length === 0}>
       <p className="font-medium">{prompt}</p>
       <p className="mt-0.5 text-xs text-muted">Tap the items in order.</p>
-      <div className="mt-3 grid grid-cols-2 gap-4">
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           {pool.map((it) => {
             const used = seq.includes(it)

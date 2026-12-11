@@ -26,7 +26,7 @@ export function QuizPage({ quizKey }: { quizKey: string }) {
   const locked = isCert && !path!.modules.every((m) => p.quizzes[m]?.passedAt)
   if (locked) {
     return (
-      <div className="px-8 py-6">
+      <div className="px-4 py-5 sm:px-8 sm:py-6">
         <button onClick={() => go({ name: 'path' })} className="flex items-center gap-1 text-sm text-muted hover:text-ink"><ArrowLeft className="size-4" /> Back to path</button>
         <p className="mt-6 text-lg font-semibold">The certification unlocks once every module quiz is passed.</p>
       </div>
@@ -57,7 +57,7 @@ export function QuizPage({ quizKey }: { quizKey: string }) {
     const missed = answers.filter((a) => !a.correct).map((a) => QUESTION_BY_ID[a.id])
     const reviewLessons = [...new Set(missed.map((m) => m.lessonId))]
     return (
-      <div className="mx-auto max-w-2xl px-8 py-10 text-center">
+      <div className="mx-auto max-w-2xl px-4 py-8 text-center sm:px-8 sm:py-10">
         <div className={clsx('mx-auto flex size-20 items-center justify-center rounded-full text-3xl font-semibold tabular-nums', passed ? 'bg-sage-100 text-sage-700' : 'bg-amber-50 text-amber-700')}>
           {Math.round(result.score * 100)}%
         </div>
@@ -95,7 +95,7 @@ export function QuizPage({ quizKey }: { quizKey: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-8 py-6">
+    <div className="mx-auto max-w-2xl px-4 py-5 sm:px-8 sm:py-6">
       <button onClick={() => go({ name: 'path' })} className="flex items-center gap-1 text-sm text-muted hover:text-ink"><ArrowLeft className="size-4" /> Back to path</button>
       <div className="mt-4 flex items-center justify-between">
         <h1 className="font-display text-2xl font-semibold">{title}</h1>

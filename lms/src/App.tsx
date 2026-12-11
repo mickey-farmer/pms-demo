@@ -1,5 +1,6 @@
 import clsx from 'clsx'
-import { Award, BarChart3, BookOpenCheck, ExternalLink, FileCheck2, GraduationCap, Home as HomeIcon, RotateCcw, Users, Video } from 'lucide-react'
+import { Award, BarChart3, BookOpenCheck, ExternalLink, FileCheck2, GraduationCap, Home as HomeIcon, Menu, RotateCcw, Users, Video } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useToast } from '@pms/components/Toast'
 import { DRAFTS } from './data/team'
 import { PATH_BY_ID } from './data/curriculum'
@@ -28,6 +29,9 @@ export default function App() {
   const path = PATH_BY_ID[p.pathId]
   const st = pathStats(p, path)
   const pending = DRAFTS.filter((d) => !p.reviews[d.id]).length
+  const [menu, setMenu] = useState(false)
+  // Close the phone menu whenever the page changes.
+  useEffect(() => setMenu(false), [route])
 
   const learnerNav: NavItem[] = [
     { route: { name: 'home' }, label: 'Home', icon: HomeIcon, match: ['home'] },
@@ -47,7 +51,13 @@ export default function App() {
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-white/70 px-4 py-5 print:hidden">
+      {menu && <div className="fade-in fixed inset-0 z-30 bg-ink/30 lg:hidden" onClick={() => setMenu(false)} />}
+      <aside
+        className={clsx(
+          'fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-white px-4 py-5 transition-transform print:hidden lg:static lg:w-60 lg:translate-x-0 lg:bg-white/70',
+          menu ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
+        )}
+      >
         <div className="flex items-center gap-2.5 px-2">
           <img src="./favicon.svg" alt="" className="size-9" />
           <div className="leading-tight">
@@ -119,6 +129,18 @@ export default function App() {
         </div>
       </aside>
 
+      <div className="flex min-w-0 flex-1 flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-white/80 px-3 backdrop-blur lg:hidden print:hidden">
+        <button onClick={() => setMenu(true)} className="-ml-1 rounded-lg p-2 hover:bg-mist-50" aria-label="Open menu"><Menu className="size-5" /></button>
+        <img src="./favicon.svg" alt="" className="size-7" />
+        <p className="font-display text-[16px] font-semibold">Front Desk Academy</p>
+        {!trainer && p.name && (
+          <a href={href({ name: 'path' })} className="ml-auto flex items-center gap-1.5 text-xs font-medium text-sage-700">
+            <Ring value={st.pct} size={28} stroke={4} />{Math.round(st.pct * 100)}%
+          </a>
+        )}
+        {trainer && <span className="ml-auto rounded-full bg-mist-100 px-2 py-0.5 text-xs font-medium text-mist-700">Trainer</span>}
+      </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div key={JSON.stringify(route)} className="fade-in mx-auto max-w-7xl">
           {route.name === 'home' && <Home />}
@@ -133,6 +155,7 @@ export default function App() {
           {route.name === 'live' && <LivePage />}
         </div>
       </main>
+      </div>
     </div>
   )
 }

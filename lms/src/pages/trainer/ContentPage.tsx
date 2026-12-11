@@ -84,7 +84,7 @@ function DraftCard({ d }: { d: Draft }) {
             <textarea autoFocus value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="What needs to change? (required)"
               className="mt-3 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-mist-400 focus:ring-2 focus:ring-mist-100" />
           )}
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button variant="sage" size="sm" disabled={!allChecked} onClick={() => decide('approved')} title={allChecked ? '' : 'Tick every check first'}>
               <Check className="size-3.5" /> Approve & publish
             </Button>
@@ -106,13 +106,13 @@ export function ContentPage() {
   const impacted = citing('TWKB-1')
 
   return (
-    <div className="space-y-6 px-8 py-6">
+    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6">
       <PageHead
         title="Content operations"
         sub="AI drafts the first pass from release tickets, quiz data and the translation queue. A person checks every draft before it reaches a learner. Standardize the repeatable, personalize the meaningful."
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="space-y-4">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-mist-600" />

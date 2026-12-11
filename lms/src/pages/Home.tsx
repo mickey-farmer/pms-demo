@@ -26,7 +26,7 @@ export function Home() {
   if (!p.name) {
     return (
       <div className="flex min-h-full items-center justify-center p-8">
-        <Card className="pop-in w-full max-w-xl p-8">
+        <Card className="pop-in w-full max-w-xl p-6 sm:p-8">
           <p className="text-sm font-medium text-sage-600">Welcome to</p>
           <h1 className="font-display text-3xl font-semibold">Front Desk Academy</h1>
           <p className="mt-2 text-muted">Short, role-based lessons for Tidewater PMS, built from the same Knowledge Hub the whole team uses. Most people finish their path in their first week.</p>
@@ -37,7 +37,7 @@ export function Home() {
             </label>
             <div>
               <span className="mb-1.5 block text-sm font-medium">Your role</span>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid gap-2 sm:grid-cols-3">
                 {PATHS.map((x) => (
                   <button type="button" key={x.id} onClick={() => set((s) => ({ ...s, pathId: x.id }))} className={clsx('rounded-xl border p-3 text-left transition', p.pathId === x.id ? 'border-sage-400 bg-sage-50 ring-4 ring-sage-100' : 'border-line hover:border-sage-300')}>
                     <p className="text-sm font-semibold">{x.title}</p>
@@ -55,14 +55,14 @@ export function Home() {
 
   const clinic = CLINICS[0]
   return (
-    <div className="space-y-6 px-8 py-6">
+    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6">
       <div>
         <p className="text-sm text-muted">{path.title} path</p>
         <h1 className="font-display text-3xl font-semibold">Hi {p.name.split(' ')[0]} 👋</h1>
       </div>
 
-      <div className="grid grid-cols-[1.5fr_1fr] gap-4">
-        <Card className="flex items-center gap-6 bg-gradient-to-br from-white to-sage-50/60 p-6">
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <Card className="flex flex-col items-center gap-5 text-center sm:flex-row sm:gap-6 sm:text-left bg-gradient-to-br from-white to-sage-50/60 p-6">
           <Ring value={st.pct} size={120} stroke={11}>
             <span className="text-2xl font-semibold tabular-nums">{Math.round(st.pct * 100)}%</span>
             <span className="text-[11px] text-muted">complete</span>
@@ -71,7 +71,7 @@ export function Home() {
             <p className="text-xs font-medium uppercase tracking-wider text-sage-600">Up next</p>
             <p className="mt-1 text-xl font-semibold">{nextLabel.title}</p>
             <p className="text-sm text-muted">{nextLabel.sub}</p>
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
               <Button variant="sage" onClick={nextLabel.go}>{next.type === 'done' ? 'Review path' : st.done === 0 ? 'Start' : 'Continue'} <ArrowRight className="size-4" /></Button>
               <span className="flex items-center gap-1 text-xs text-muted"><Clock className="size-3.5" /> ~{st.minutesLeft} min of lessons left</span>
             </div>
@@ -93,7 +93,7 @@ export function Home() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-[1.5fr_1fr] gap-4">
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Card className="p-5">
           <h2 className="mb-3 font-semibold">Your path</h2>
           <ol className="space-y-2">

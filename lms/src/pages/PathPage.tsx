@@ -17,16 +17,16 @@ export function PathPage() {
   const sharedCount = (lessonId: string) => PATHS.filter((x) => x.modules.some((m) => MODULE_BY_ID[m].lessons.includes(lessonId))).length
 
   return (
-    <div className="space-y-6 px-8 py-6">
-      <div className="flex items-end justify-between gap-6">
+    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
         <div>
           <p className="text-sm text-muted">Learning path</p>
           <h1 className="font-display text-3xl font-semibold">{path.title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">{path.description}</p>
         </div>
-        <div className="flex rounded-lg border border-line bg-white p-0.5">
+        <div className="flex max-w-full overflow-x-auto rounded-lg border border-line bg-white p-0.5">
           {PATHS.map((x) => (
-            <button key={x.id} onClick={() => set((s) => ({ ...s, pathId: x.id }))} className={clsx('rounded-md px-3 py-1.5 text-sm', p.pathId === x.id ? 'bg-sage-100 font-medium text-sage-800' : 'text-muted hover:text-ink')}>
+            <button key={x.id} onClick={() => set((s) => ({ ...s, pathId: x.id }))} className={clsx('shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm', p.pathId === x.id ? 'bg-sage-100 font-medium text-sage-800' : 'text-muted hover:text-ink')}>
               {x.title}
             </button>
           ))}

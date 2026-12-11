@@ -62,8 +62,8 @@ export function CommandPalette({ onClose, onNav, onNew, onOpen }: { onClose: () 
   }
 
   return (
-    <div className="fade-in fixed inset-0 z-[60] flex items-start justify-center bg-ink/25 pt-[14vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="pop-in w-[min(620px,92vw)] overflow-hidden rounded-2xl border border-line bg-white shadow-2xl shadow-ink/20">
+    <div className="fade-in fixed inset-0 z-[60] flex items-start justify-center bg-ink/25 px-3 pt-[8vh] backdrop-blur sm:px-0 sm:pt-[14vh]-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="pop-in w-full sm:w-[min(620px,92vw)] overflow-hidden rounded-2xl border border-line bg-white shadow-2xl shadow-ink/20">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search className="size-5 text-muted" />
           <input

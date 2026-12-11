@@ -53,6 +53,7 @@ export function NewReservation({
   const today = store.today
 
   const [step, setStep] = useState(0)
+  const [folioOpen, setFolioOpen] = useState(false)
   const [tried, setTried] = useState<Record<number, boolean>>({})
   const [done, setDone] = useState<Reservation | null>(null)
 
@@ -194,17 +195,40 @@ export function NewReservation({
 
   const setAddr = (patch: Partial<Guest['address']>) => setGuest((g) => ({ ...g, address: { ...g.address, ...patch } }))
 
+  const summary = (
+<div className="min-h-0 flex-1 overflow-y-auto p-6">
+      <p className="text-xs font-medium uppercase tracking-wider text-muted">Folio preview</p>
+      {roomTypeId ? (
+        <div className="mt-3 flex items-center gap-3">
+          <TypeSwatch typeId={roomTypeId} className="size-10 rounded-xl" />
+          <div>
+            <p className="font-semibold">{ROOM_TYPES[roomTypeId].name}</p>
+            <p className="text-xs text-muted">{roomId ? `Room ${ROOMS.find((r) => r.id === roomId)?.number} · ` : ''}{RATE_PLANS[ratePlan].name}</p>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted">Pick a room type to see pricing.</p>
+      )}
+      {(guest.firstName || guest.lastName) && (
+        <p className="mt-3 text-sm">
+          <span className="text-muted">Guest:</span> {guest.firstName} {guest.lastName} {pronouns && <span className="text-muted">· {pronouns}</span>}
+        </p>
+      )}
+      {q && <Folio q={q} />}
+    </div>
+  )
+
   return (
-    <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="pop-in flex h-[min(860px,94vh)] w-[min(1180px,100%)] flex-col overflow-hidden rounded-3xl bg-paper shadow-2xl shadow-ink/20">
+    <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[2px] sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="pop-in flex h-dvh w-full flex-col overflow-hidden bg-paper shadow-2xl shadow-ink/20 sm:h-[min(860px,94vh)] sm:w-[min(1180px,100%)] sm:rounded-3xl">
         {/* header */}
-        <div className="flex items-center gap-6 border-b border-line bg-white px-7 py-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line bg-white px-4 py-3 sm:px-7 sm:py-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-sage-600">{HOTEL.name}</p>
-            <h2 className="font-display text-xl font-semibold">New reservation</h2>
+            <h2 className="font-display text-lg font-semibold sm:text-xl">New reservation</h2>
           </div>
           {!done && (
-            <ol className="ml-auto flex items-center gap-1">
+            <ol className="order-last flex w-full items-center justify-between gap-1 md:order-none md:ml-auto md:w-auto md:justify-start">
               {STEPS.map((s, i) => {
                 const reachable = i <= step || STEPS.slice(0, i).every((_, j) => stepValid(j))
                 return (
@@ -213,7 +237,7 @@ export function NewReservation({
                       disabled={!reachable}
                       onClick={() => setStep(i)}
                       className={clsx(
-                        'flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition',
+                        'flex items-center gap-2 rounded-full px-2.5 py-1.5 text-sm transition sm:px-3',
                         i === step ? 'bg-mist-600 text-white' : i < step ? 'text-sage-700 hover:bg-sage-50' : 'text-muted hover:bg-mist-50',
                         !reachable && 'pointer-events-none opacity-50',
                       )}
@@ -221,15 +245,15 @@ export function NewReservation({
                       <span className={clsx('flex size-5 items-center justify-center rounded-full text-[11px] font-semibold', i === step ? 'bg-white/20' : i < step ? 'bg-sage-100' : 'bg-line/70')}>
                         {i < step ? <Check className="size-3" /> : i + 1}
                       </span>
-                      {s.label}
+                      <span className={clsx(i !== step && 'max-sm:hidden')}>{s.label}</span>
                     </button>
-                    {i < STEPS.length - 1 && <span className="mx-1 h-px w-5 bg-line" />}
+                    {i < STEPS.length - 1 && <span className="mx-1 h-px w-3 bg-line sm:w-5" />}
                   </li>
                 )
               })}
             </ol>
           )}
-          <button onClick={onClose} className={clsx('rounded-lg p-2 text-muted hover:bg-mist-50 hover:text-ink', done && 'ml-auto')} aria-label="Close">
+          <button onClick={onClose} className={clsx('rounded-lg p-2 text-muted hover:bg-mist-50 hover:text-ink max-md:ml-auto', done && 'ml-auto')} aria-label="Close">
             <X className="size-5" />
           </button>
         </div>
@@ -237,13 +261,13 @@ export function NewReservation({
         {done ? (
           <Confirmation res={done} onClose={onClose} onOpen={() => onOpenReservation(done.id)} onEmail={() => toast({ tone: 'success', title: 'Confirmation email queued', body: `Sent to ${done.guest.email} (demo — nothing actually sends).` })} />
         ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-[1fr_360px]">
+          <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_360px]">
             {/* main */}
-            <div className="min-h-0 overflow-y-auto px-8 py-7">
+            <div className="min-h-0 overflow-y-auto px-4 py-5 sm:px-8 sm:py-7">
               {step === 0 && (
                 <div className="space-y-8">
                   <Section title="Dates & guests" icon={CalendarDays}>
-                    <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-4">
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-[1fr_1fr_auto_auto]">
                       <Field label="Arrival" error={show(0) && errors.stay.dates}>
                         <Input type="date" min={today} value={checkIn} invalid={show(0) && !!errors.stay.dates} onChange={(e) => {
                           const v = e.target.value
@@ -264,7 +288,7 @@ export function NewReservation({
                   </Section>
 
                   <Section title="Rate plan" icon={Sparkles}>
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-3">
                       {Object.values(RATE_PLANS).map((p) => (
                         <button key={p.id} onClick={() => setRatePlan(p.id)} className={clsx('rounded-xl border p-3.5 text-left transition', ratePlan === p.id ? 'border-mist-400 bg-mist-50 ring-4 ring-mist-100' : 'border-line bg-white hover:border-mist-300')}>
                           <p className="text-sm font-semibold">{p.name}</p>
@@ -275,7 +299,7 @@ export function NewReservation({
                   </Section>
 
                   <Section title="Room type" icon={BedDouble} error={show(0) && (errors.stay.type || errors.stay.occupancy || errors.stay.room)}>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
                       {Object.values(ROOM_TYPES).map((t) => {
                         const free = freeRoomsByType[t.id].length
                         const tooSmall = guests > t.maxOccupancy
@@ -373,7 +397,7 @@ export function NewReservation({
                         </Field>
                       )}
                     </div>
-                    <div className="mt-4 grid grid-cols-2 gap-4">
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
                       <Field label="Email" error={show(1) && errors.guest.email}>
                         <Input type="email" value={guest.email} invalid={show(1) && !!errors.guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} placeholder="guest@example.com" />
                       </Field>
@@ -388,13 +412,13 @@ export function NewReservation({
                   </Section>
 
                   <Section title="Address" icon={Building2}>
-                    <div className="grid grid-cols-6 gap-4">
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
                       <Field label="Country" className="col-span-2">
                         <Select value={guest.address.country} onChange={(e) => setAddr({ country: e.target.value })}>
                           {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
                         </Select>
                       </Field>
-                      <Field label="Street address" className="col-span-4" error={show(1) && errors.guest.line1}>
+                      <Field label="Street address" className="col-span-2 sm:col-span-4" error={show(1) && errors.guest.line1}>
                         <Input value={guest.address.line1} invalid={show(1) && !!errors.guest.line1} onChange={(e) => setAddr({ line1: e.target.value })} placeholder="1200 Water St" />
                       </Field>
                       <Field label="Apt, suite (optional)" className="col-span-2">
@@ -428,7 +452,7 @@ export function NewReservation({
               {step === 2 && (
                 <div className="space-y-8">
                   <Section title="Payment method" icon={Wallet}>
-                    <div className="grid grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                       {([
                         ['card', 'Credit card', CreditCard],
                         ['cash', 'Cash', Wallet],
@@ -445,7 +469,7 @@ export function NewReservation({
 
                   {method === 'card' && (
                     <Section title="Card details" icon={Lock}>
-                      <div className="grid grid-cols-[1fr_300px] gap-8">
+                      <div className="grid gap-6 lg:grid-cols-[1fr_300px] lg:gap-8">
                         <div className="grid grid-cols-2 gap-4">
                           <Field label="Name on card" className="col-span-2" error={show(2) && errors.payment.holder}>
                             <Input value={holder} invalid={show(2) && !!errors.payment.holder} onChange={(e) => setHolder(e.target.value)} placeholder={`${guest.firstName} ${guest.lastName}`.trim() || 'Full name'} />
@@ -500,7 +524,7 @@ export function NewReservation({
                       {ratePlan === 'nonref' ? (
                         <Note>Advance Saver is non-refundable, so the full stay ({q ? fmtMoney(q.total) : '—'}) is charged now.</Note>
                       ) : (
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="grid gap-3 sm:grid-cols-3">
                           {([
                             ['none', 'Nothing now', 'Guarantee only'],
                             ['first', 'First night', q ? fmtMoney(depositDue(q, 'first', ratePlan)) : ''],
@@ -521,7 +545,7 @@ export function NewReservation({
               {step === 3 && q && roomTypeId && (
                 <div className="space-y-6">
                   <Section title="Review the booking" icon={Check}>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
                       <ReviewBlock title="Stay" onEdit={() => setStep(0)}>
                         <p className="font-medium">{fmtDate(checkIn)} → {fmtDate(checkOut)}</p>
                         <p>{q.nightCount} nights · {adults} adult{adults > 1 ? 's' : ''}{children ? ` · ${children} child${children > 1 ? 'ren' : ''}` : ''}</p>
@@ -560,27 +584,8 @@ export function NewReservation({
             </div>
 
             {/* summary */}
-            <aside className="flex min-h-0 flex-col border-l border-line bg-white">
-              <div className="min-h-0 flex-1 overflow-y-auto p-6">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted">Folio preview</p>
-                {roomTypeId ? (
-                  <div className="mt-3 flex items-center gap-3">
-                    <TypeSwatch typeId={roomTypeId} className="size-10 rounded-xl" />
-                    <div>
-                      <p className="font-semibold">{ROOM_TYPES[roomTypeId].name}</p>
-                      <p className="text-xs text-muted">{roomId ? `Room ${ROOMS.find((r) => r.id === roomId)?.number} · ` : ''}{RATE_PLANS[ratePlan].name}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted">Pick a room type to see pricing.</p>
-                )}
-                {(guest.firstName || guest.lastName) && (
-                  <p className="mt-3 text-sm">
-                    <span className="text-muted">Guest:</span> {guest.firstName} {guest.lastName} {pronouns && <span className="text-muted">· {pronouns}</span>}
-                  </p>
-                )}
-                {q && <Folio q={q} />}
-              </div>
+            <aside className="hidden min-h-0 flex-col border-l border-line bg-white lg:flex">
+              {summary}
               {q && (
                 <div className="border-t border-line bg-sage-50/60 p-6">
                   <div className="flex items-baseline justify-between">
@@ -599,14 +604,26 @@ export function NewReservation({
           </div>
         )}
 
+        {/* phone: folio total with an expandable breakdown */}
+        {!done && q && (
+          <div className="border-t border-line bg-sage-50/70 lg:hidden">
+            {folioOpen && <div className="max-h-[45dvh] overflow-y-auto border-b border-line bg-white">{summary}</div>}
+            <button onClick={() => setFolioOpen(!folioOpen)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left">
+              <span className="text-xs font-medium text-mist-700">{folioOpen ? 'Hide folio' : 'View folio'}</span>
+              {step >= 2 && <span className="text-xs text-muted">Due now <b className="tabular-nums text-ink">{fmtMoney(dueNow)}</b></span>}
+              <span className="ml-auto text-lg font-semibold tabular-nums">{fmtMoney(q.total)}</span>
+            </button>
+          </div>
+        )}
+
         {/* footer */}
         {!done && (
-          <div className="flex items-center gap-3 border-t border-line bg-white px-7 py-3.5">
+          <div className="flex items-center gap-3 border-t border-line bg-white px-4 py-3 sm:px-7 sm:py-3.5">
             <Button variant="ghost" onClick={() => (step === 0 ? onClose() : setStep(step - 1))}>
               <ArrowLeft className="size-4" /> {step === 0 ? 'Cancel' : 'Back'}
             </Button>
-            <span className="ml-auto text-xs text-muted">⌘ / Ctrl + Enter to continue</span>
-            <Button variant={step === STEPS.length - 1 ? 'sage' : 'primary'} onClick={next}>
+            <span className="ml-auto hidden text-xs text-muted sm:inline">⌘ / Ctrl + Enter to continue</span>
+            <Button className="max-sm:ml-auto" variant={step === STEPS.length - 1 ? 'sage' : 'primary'} onClick={next}>
               {step === STEPS.length - 1 ? (<><Check className="size-4" /> Confirm reservation</>) : (<>Continue <ArrowRight className="size-4" /></>)}
             </Button>
           </div>

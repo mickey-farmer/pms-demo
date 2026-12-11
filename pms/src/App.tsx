@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { BedDouble, CalendarDays, Command, LayoutDashboard, ListChecks, Plus, RotateCcw, Search } from 'lucide-react'
+import { BedDouble, CalendarDays, Command, LayoutDashboard, ListChecks, Menu, Plus, RotateCcw, Search } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { CommandPalette } from './components/CommandPalette'
 import { useToast } from './components/Toast'
@@ -34,15 +34,20 @@ export default function App() {
   const [draft, setDraft] = useState<BookingDraft | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [palette, setPalette] = useState(false)
+  const [menu, setMenu] = useState(false)
 
   const nav = useCallback((v: View) => {
     setView(v)
+    setMenu(false)
     window.location.hash = `/${v}`
   }, [])
   const newRes = useCallback(() => setDraft({}), [])
 
   useEffect(() => {
-    const onHash = () => setView(viewFromHash())
+    const onHash = () => {
+      setView(viewFromHash())
+      setMenu(false)
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -67,8 +72,14 @@ export default function App() {
 
   return (
     <div className="flex h-full">
-      {/* sidebar */}
-      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-white/70 px-4 py-5">
+      {/* sidebar: fixed column on desktop, slide-out menu on phones */}
+      {menu && <div className="fade-in fixed inset-0 z-30 bg-ink/30 lg:hidden" onClick={() => setMenu(false)} />}
+      <aside
+        className={clsx(
+          'fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-white px-4 py-5 transition-transform lg:static lg:w-60 lg:translate-x-0 lg:bg-white/70',
+          menu ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
+        )}
+      >
         <div className="flex items-center gap-2.5 px-2">
           <img src="./favicon.svg" alt="" className="size-9" />
           <div className="leading-tight">
@@ -86,8 +97,8 @@ export default function App() {
           </div>
         </div>
 
-        <Button variant="primary" className="mt-5 w-full" onClick={newRes}>
-          <Plus className="size-4" /> New reservation <Kbd>N</Kbd>
+        <Button variant="primary" className="mt-5 w-full" onClick={() => { setMenu(false); newRes() }}>
+          <Plus className="size-4" /> New reservation <Kbd className="hidden lg:inline-flex">N</Kbd>
         </Button>
 
         <nav className="mt-5 space-y-0.5">
@@ -128,13 +139,18 @@ export default function App() {
 
       {/* main */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-white/60 px-8 backdrop-blur">
-          <button onClick={() => setPalette(true)} className="flex h-9 w-96 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm text-muted hover:border-mist-300">
-            <Search className="size-4" />
-            Search guests, codes, rooms…
-            <span className="ml-auto flex items-center gap-0.5"><Kbd><Command className="inline size-3" /></Kbd><Kbd>K</Kbd></span>
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-white/60 px-3 backdrop-blur sm:gap-3 sm:px-8">
+          <button onClick={() => setMenu(true)} className="-ml-1 rounded-lg p-2 text-ink hover:bg-mist-50 lg:hidden" aria-label="Open menu">
+            <Menu className="size-5" />
           </button>
-          <span className="ml-auto text-xs text-muted">Check-in {HOTEL.checkInTime} · Check-out {HOTEL.checkOutTime}</span>
+          <img src="./favicon.svg" alt="" className="size-7 lg:hidden" />
+          <button onClick={() => setPalette(true)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm text-muted hover:border-mist-300 sm:max-w-96">
+            <Search className="size-4 shrink-0" />
+            <span className="truncate"><span className="sm:hidden">Search…</span><span className="hidden sm:inline">Search guests, codes, rooms…</span></span>
+            <span className="ml-auto hidden items-center gap-0.5 sm:flex"><Kbd><Command className="inline size-3" /></Kbd><Kbd>K</Kbd></span>
+          </button>
+          <Button variant="primary" size="sm" className="lg:hidden" onClick={newRes} aria-label="New reservation"><Plus className="size-4" /><span className="hidden sm:inline">New</span></Button>
+          <span className="ml-auto hidden text-xs text-muted xl:inline">Check-in {HOTEL.checkInTime} · Check-out {HOTEL.checkOutTime}</span>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto">
           {view === 'dashboard' && <Dashboard onOpen={setOpenId} onNav={nav} />}

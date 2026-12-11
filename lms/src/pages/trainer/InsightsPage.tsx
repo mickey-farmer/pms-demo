@@ -35,7 +35,7 @@ export function InsightsPage() {
   }
 
   return (
-    <div className="space-y-6 px-8 py-6">
+    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6">
       <PageHead title="Learning insights" sub="Where people get stuck tells us where the content is unclear. A question most people miss is usually a lesson problem, not a learner problem." />
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat label="Questions under 70%" value={weak.length} hint="Candidates for a content fix" tone="amber" />
@@ -45,7 +45,7 @@ export function InsightsPage() {
       </div>
 
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-1 border-b border-line px-4 py-3">
           <p className="font-semibold">Question performance</p>
           <p className="text-xs text-muted">Sorted by % correct, lowest first</p>
         </div>
@@ -54,7 +54,7 @@ export function InsightsPage() {
             const tone = rate < 0.6 ? 'rose' : rate < 0.7 ? 'amber' : 'sage'
             const flagged = p.flagged[q.id]
             return (
-              <li key={q.id} className="grid grid-cols-[1fr_180px_auto] items-center gap-6 px-4 py-3">
+              <li key={q.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[1fr_180px_auto] md:gap-6">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{q.prompt}</p>
                   <p className="mt-0.5 text-xs text-muted">
@@ -62,14 +62,14 @@ export function InsightsPage() {
                     <a className="text-mist-700 hover:underline" href={href({ name: 'lesson', id: q.lessonId })}>{LESSON_BY_ID[q.lessonId].title}</a>
                   </p>
                 </div>
-                <div>
+                <div className="col-span-2 row-start-2 md:col-span-1 md:row-start-auto">
                   <div className="mb-1 flex justify-between text-xs">
                     <span className={clsx('font-semibold tabular-nums', tone === 'rose' ? 'text-rose-700' : tone === 'amber' ? 'text-amber-700' : 'text-sage-700')}>{Math.round(rate * 100)}% correct</span>
                     <span className="tabular-nums text-muted">n={attempts}</span>
                   </div>
                   <Bar value={rate} tone={tone} />
                 </div>
-                <Button size="sm" variant={flagged ? 'secondary' : 'ghost'} onClick={() => toggleFlag(q.id)}>
+                <Button className="col-start-2 row-start-1 md:col-start-auto md:row-start-auto" size="sm" variant={flagged ? 'secondary' : 'ghost'} onClick={() => toggleFlag(q.id)}>
                   {flagged ? <><FlagOff className="size-3.5" /> Flagged</> : <><Flag className="size-3.5" /> Flag</>}
                 </Button>
               </li>

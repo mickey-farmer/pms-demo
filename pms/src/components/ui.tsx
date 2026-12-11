@@ -109,6 +109,6 @@ export function Avatar({ first, last, className }: { first: string; last: string
   )
 }
 
-export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="rounded border border-line bg-paper px-1.5 py-0.5 font-sans text-[11px] text-muted">{children}</kbd>
+export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
+  return <kbd className={clsx('rounded border border-line bg-paper px-1.5 py-0.5 font-sans text-[11px] text-muted', className)}>{children}</kbd>
 }

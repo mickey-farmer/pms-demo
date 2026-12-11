@@ -17,7 +17,7 @@ export function RoomsPage({ onOpen, onBook }: { onOpen: (id: string) => void; on
   const floors = [...new Set(ROOMS.map((r) => r.floor))]
 
   return (
-    <div className="space-y-6 px-8 py-6">
+    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6">
       <div>
         <h1 className="font-display text-2xl font-semibold">Rooms & housekeeping</h1>
         <p className="text-sm text-muted">Tap a status to update it. Checking a guest out marks the room dirty automatically.</p>

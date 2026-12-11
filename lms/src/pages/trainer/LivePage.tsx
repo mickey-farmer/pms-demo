@@ -17,7 +17,7 @@ export function LivePage() {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
 
   return (
-    <div className="space-y-6 px-8 py-6">
+    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6">
       <PageHead
         title="Live clinics"
         sub="Short, hands-on problem-solving sessions, scheduled in rotation so every property gets one inside its working day, and run in the local language where we have a host."
@@ -52,7 +52,7 @@ export function LivePage() {
                   </Button>
                 </div>
               </div>
-              <div className="mt-4 grid grid-cols-5 gap-2">
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 {PROPERTIES.map((pr) => {
                   const h = localHour(c.startUTC, pr.tz)
                   const ok = h >= 7 && h <= 20

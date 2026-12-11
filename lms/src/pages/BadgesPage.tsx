@@ -13,7 +13,7 @@ export function BadgesPage() {
   }
   const count = BADGES.filter((b) => p.badges[b.id]).length
   return (
-    <div className="space-y-6 px-8 py-6">
+    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6">
       <div>
         <h1 className="font-display text-3xl font-semibold">Badges</h1>
         <p className="text-sm text-muted">{count} of {BADGES.length} earned. Badges show you can do the job, not just that you’ve read about it.</p>

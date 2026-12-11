@@ -25,3 +25,6 @@ body {
   #certificate, #certificate * { visibility: visible; }
   #certificate { position: fixed; inset: 0; margin: 0; box-shadow: none; }
 }
+
+/* Let grid children shrink below their content width, so long text truncates instead of pushing the page wider than the screen. */
+.grid > * { min-width: 0; }

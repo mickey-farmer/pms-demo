@@ -41,8 +41,8 @@ export function Dashboard({ onOpen, onNav }: { onOpen: (id: string) => void; onN
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
   return (
-    <div className="space-y-6 px-8 py-6">
-      <div className="flex items-end justify-between">
+    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm text-muted">{format(parseISO(t), 'EEEE, MMMM d')}</p>
           <h1 className="font-display text-3xl font-semibold">{greeting} 👋</h1>
@@ -53,14 +53,14 @@ export function Dashboard({ onOpen, onNav }: { onOpen: (id: string) => void; onN
         <Button onClick={() => onNav('calendar')}>Open calendar</Button>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Kpi label="Occupancy tonight" value={`${Math.round(occ * 100)}%`} sub={`${tonight.length} of ${sellable} rooms`} delta={occ - occY} accent="sage" />
         <Kpi label="ADR" value={fmtMoney(adr)} sub="Average daily rate" accent="mist" />
         <Kpi label="RevPAR" value={fmtMoney(revpar)} sub="Revenue per available room" accent="mist" />
         <Kpi label="Booked in last 7 days" value={String(pickup7.length)} sub={fmtMoney0(pickup7.reduce((s, r) => s + quoteFor(r).total, 0)) + ' total value'} accent="sage" />
       </div>
 
-      <div className="grid grid-cols-[1.4fr_1fr] gap-4">
+      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
@@ -95,7 +95,7 @@ export function Dashboard({ onOpen, onNav }: { onOpen: (id: string) => void; onN
             <h2 className="font-semibold">Housekeeping</h2>
             <button onClick={() => onNav('rooms')} className="text-xs font-medium text-mist-700 hover:underline">All rooms →</button>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-center 2xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
             {(['inspected', 'clean', 'dirty', 'out_of_order'] as const).map((s) => (
               <div key={s} className="rounded-xl bg-paper p-2.5">
                 <p className="text-xl font-semibold tabular-nums">{ROOMS.filter((r) => store.housekeeping[r.id] === s).length}</p>
@@ -112,14 +112,14 @@ export function Dashboard({ onOpen, onNav }: { onOpen: (id: string) => void; onN
         </Card>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
         <MovementList title="Arrivals" icon={DoorOpen} items={arrivals} onOpen={onOpen} empty="No arrivals today." doneStatus="checked_in" />
         <MovementList title="Departures" icon={DoorClosed} items={departures} onOpen={onOpen} empty="No departures today." doneStatus="checked_out" />
       </div>
 
-      <Card className="flex items-center gap-4 border-sage-200 bg-gradient-to-r from-sage-50 to-mist-50 p-5">
+      <Card className="flex flex-wrap items-center gap-4 border-sage-200 bg-gradient-to-r from-sage-50 to-mist-50 p-5">
         <span className="flex size-10 items-center justify-center rounded-xl bg-white text-sage-600 shadow-sm"><Sparkles className="size-5" /></span>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1 basis-56">
           <p className="font-semibold">New here? The Front Desk Academy has you covered.</p>
           <p className="text-sm text-muted">Short, role-based lessons on reservations, check-in and folios, built from the same docs as this system.</p>
         </div>
@@ -140,10 +140,10 @@ function academyUrl() {
 
 function Kpi({ label, value, sub, delta, accent }: { label: string; value: string; sub: string; delta?: number; accent: 'sage' | 'mist' }) {
   return (
-    <Card className="relative overflow-hidden p-5">
+    <Card className="relative overflow-hidden p-4 sm:p-5">
       <div className={clsx('absolute -right-6 -top-6 size-20 rounded-full', accent === 'sage' ? 'bg-sage-50' : 'bg-mist-50')} />
       <p className="relative text-sm text-muted">{label}</p>
-      <p className="relative mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+      <p className="relative mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</p>
       <div className="relative mt-1 flex items-center gap-2 text-xs text-muted">
         {delta !== undefined && Math.abs(delta) > 0.001 && (
           <span className={clsx('inline-flex items-center font-medium', delta > 0 ? 'text-sage-700' : 'text-rose-600')}>
